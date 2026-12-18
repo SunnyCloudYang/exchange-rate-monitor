@@ -95,9 +95,17 @@ pip install -r requirements.txt
 
 ### 3. Configure Settings
 
-1. For local development, update `config.yaml` with your settings:
+1. For local development, copy `.env.example` to `.env` and set the mailbox password there. Never put `sender_password` in `config.yaml`.
 
-   **Warning: DO NOT use local configuration in production environments to avoid exposing personal information.**
+   ```bash
+   cp .env.example .env
+   ```
+
+   ```
+   EMAIL_PASSWORD=
+   ```
+
+   `config.yaml` keeps the non-secret mail settings and currency thresholds:
 
    ```yaml
    email:
@@ -124,7 +132,7 @@ pip install -r requirements.txt
      - `EMAIL_SMTP_SERVER`: SMTP server address (e.g., smtp.gmail.com)
      - `EMAIL_SMTP_PORT`: SMTP port (e.g., 587)
      - `EMAIL_SENDER`: Your sender email address
-     - `EMAIL_PASSWORD`: Your email password/app password
+     - `EMAIL_PASSWORD`: Your email password/app password. Required. The workflow reads only this secret, and the script refuses to start without it.
      - `EMAIL_RECIPIENT`: Recipient email address
      - `EMAIL_IMAP_SERVER`: IMAP server address (e.g., imap.gmail.com) - for email reply functionality
      - `EMAIL_IMAP_PORT`: IMAP port (e.g., 993) - for email reply functionality

@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Tuple
 import os
 import re
 import json
+import copy
 from imapclient import IMAPClient
 import email
 from email.header import decode_header
@@ -39,21 +40,34 @@ class ExchangeRateMonitor:
             with open(config_path, "r", encoding="utf-8") as file:
                 config = yaml.safe_load(file)
 
-            # Override email configuration with environment variables if they exist
+            email_cfg = config.setdefault("email", {})
+            if email_cfg.pop("sender_password", None):
+                logger.warning(
+                    "Ignoring sender_password in %s. Set EMAIL_PASSWORD instead.",
+                    config_path,
+                )
+
+            # Override non-secret email settings when the environment provides them.
             if os.getenv("EMAIL_SMTP_SERVER"):
-                config["email"]["smtp_server"] = os.getenv("EMAIL_SMTP_SERVER")
+                email_cfg["smtp_server"] = os.getenv("EMAIL_SMTP_SERVER")
             if os.getenv("EMAIL_SMTP_PORT"):
-                config["email"]["smtp_port"] = int(os.getenv("EMAIL_SMTP_PORT"))
+                email_cfg["smtp_port"] = int(os.getenv("EMAIL_SMTP_PORT"))
             if os.getenv("EMAIL_SENDER"):
-                config["email"]["sender_email"] = os.getenv("EMAIL_SENDER")
-            if os.getenv("EMAIL_PASSWORD"):
-                config["email"]["sender_password"] = os.getenv("EMAIL_PASSWORD")
+                email_cfg["sender_email"] = os.getenv("EMAIL_SENDER")
             if os.getenv("EMAIL_RECIPIENT"):
-                config["email"]["recipient_email"] = os.getenv("EMAIL_RECIPIENT")
+                email_cfg["recipient_email"] = os.getenv("EMAIL_RECIPIENT")
             if os.getenv("EMAIL_IMAP_SERVER"):
-                config["email"]["imap_server"] = os.getenv("EMAIL_IMAP_SERVER")
+                email_cfg["imap_server"] = os.getenv("EMAIL_IMAP_SERVER")
             if os.getenv("EMAIL_IMAP_PORT"):
-                config["email"]["imap_port"] = int(os.getenv("EMAIL_IMAP_PORT"))
+                email_cfg["imap_port"] = int(os.getenv("EMAIL_IMAP_PORT"))
+
+            password = os.getenv("EMAIL_PASSWORD")
+            if not password:
+                logger.error(
+                    "EMAIL_PASSWORD is not set. Add it to a local .env file or the EMAIL_PASSWORD GitHub secret."
+                )
+                sys.exit(1)
+            email_cfg["sender_password"] = password
 
             return config
         except Exception as e:
@@ -410,11 +424,24 @@ class ExchangeRateMonitor:
             
         return config_modified
 
+    def _persistable_config(self) -> dict:
+        """Return config safe to commit. The mailbox password stays in memory only."""
+        data = copy.deepcopy(self.config)
+        email_cfg = data.get("email")
+        if isinstance(email_cfg, dict):
+            email_cfg.pop("sender_password", None)
+        return data
+
     def _save_config(self):
         """Save the updated configuration back to the YAML file."""
         try:
             with open("config.yaml", "w", encoding="utf-8") as file:
-                yaml.dump(self.config, file, default_flow_style=False, allow_unicode=True)
+                yaml.dump(
+                    self._persistable_config(),
+                    file,
+                    default_flow_style=False,
+                    allow_unicode=True,
+                )
             logger.info("Configuration saved successfully")
         except Exception as e:
             logger.error(f"Failed to save configuration: {e}")

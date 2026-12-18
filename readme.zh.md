@@ -93,9 +93,17 @@ pip install -r requirements.txt
 
 ### 3. 相关配置
 
-1. 本地开发时，更新 `config.yaml` 配置：
+1. 本地开发时，把 `.env.example` 复制为 `.env`，只在里面填写邮箱密码。不要把 `sender_password` 写进 `config.yaml`。
 
-   **注意：请不要将邮箱密码等信息上传到仓库，避免泄露个人隐私。**
+   ```bash
+   cp .env.example .env
+   ```
+
+   ```
+   EMAIL_PASSWORD=
+   ```
+
+   `config.yaml` 只保留非敏感的邮件设置和汇率阈值：
 
    ```yaml
    email:
@@ -123,7 +131,7 @@ pip install -r requirements.txt
      - `EMAIL_SMTP_SERVER`: SMTP 服务器地址（如 smtp.gmail.com）
      - `EMAIL_SMTP_PORT`: SMTP 端口（如 587）
      - `EMAIL_SENDER`: 发件人邮箱地址
-     - `EMAIL_PASSWORD`: 邮箱密码或应用专用密码
+     - `EMAIL_PASSWORD`: 邮箱密码或应用专用密码。必填。工作流只从该 Secret 读取密码，未设置时脚本会直接退出。
      - `EMAIL_RECIPIENT`: 收件人邮箱地址
      - `EMAIL_IMAP_SERVER`: IMAP 服务器地址（如 imap.gmail.com）- 用于邮件回复功能
      - `EMAIL_IMAP_PORT`: IMAP 端口（如 993）- 用于邮件回复功能
